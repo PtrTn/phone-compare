@@ -3,6 +3,7 @@
 namespace App\Http\ApiClients;
 
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 class BelsimpelClient
 {
@@ -44,8 +45,25 @@ class BelsimpelClient
 
     public function findDeals(string $phoneGroup, int $minimumStorage, string $token)
     {
-        // todo, loop pages
+        $pageHasResults = true;
+        $page = 1;
+        $allDeals = [];
+        while ($pageHasResults) {
+            Log::info(sprintf("Retrieving data from page %s", $page));
+            $dealsOnPage = $this->findDealsOnPage($page, $token, $phoneGroup, $minimumStorage);
+            if (count($dealsOnPage) === 0) {
+                $pageHasResults = false;
+            }
 
+            $allDeals = array_merge($allDeals, $dealsOnPage);
+            $page++;
+        }
+
+        return $allDeals;
+    }
+
+    public function findDealsOnPage(int $page, string $token, string $phoneGroup, int $minimumStorage): mixed
+    {
         $response = Http::withHeaders([
             'accept' => '*/*',
             'accept-language' => 'en-US,en;q=0.8',
@@ -61,7 +79,7 @@ class BelsimpelClient
                     'offer[0]' => 'Special+deals',
                     'format' => 'json_html_decoded',
                     'minimum_storage_size' => (string)$minimumStorage,
-                    'pagina' => 1,
+                    'pagina' => $page,
                 ]
             );
 
